@@ -1,0 +1,362 @@
+streamlit>=1.30.0
+pandas>=2.0.0
+from datetime import datetime
+import pandas as pd
+import streamlit as st
+
+# Configuração da página
+st.set_page_config(
+    page_title="Recomendador de Perfumes",
+    page_icon="🧴",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# 1. Base de dados da sua coleção
+dados_perfumes = [
+    {
+        "Nome": "Turathi Blue",
+        "Marca": "Afnan",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Calor", "Ameno"],
+        "Estacao": ["Primavera", "Verão"],
+        "Ocasiao": ["Trabalho / Escritório", "Casual / Lazer", "Assinatura"],
+        "Perfil": "Cítrico, Amadeirado, Âmbar azul",
+    },
+    {
+        "Nome": "Fakhar Black",
+        "Marca": "Lattafa",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Calor", "Ameno"],
+        "Estacao": ["Primavera", "Verão", "Outono"],
+        "Ocasiao": ["Trabalho / Escritório", "Faculdade", "Encontros"],
+        "Perfil": "Aromático, Fresco, Maçã, Sálvia",
+    },
+    {
+        "Nome": "Exclusive Azure Fantasy",
+        "Marca": "Orientica",
+        "Periodo": ["Dia"],
+        "Clima": ["Calor", "Calor Extremo"],
+        "Estacao": ["Primavera", "Verão"],
+        "Ocasiao": ["Casual / Lazer", "Dia a dia", "Praia / Calor extremo"],
+        "Perfil": "Cítrico, Aquático, Sofisticado",
+    },
+    {
+        "Nome": "Salvo",
+        "Marca": "Maison Alhambra",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Calor", "Ameno"],
+        "Estacao": ["Todas", "Primavera", "Verão", "Outono", "Inverno"],
+        "Ocasiao": ["Coringa", "Trabalho / Escritório", "Happy Hour"],
+        "Perfil": "Cítrico, Pimenta, Ambroxan",
+    },
+    {
+        "Nome": "Club de Nuit Intense Man",
+        "Marca": "Armaf",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Ameno", "Calor"],
+        "Estacao": ["Todas", "Primavera", "Verão", "Outono", "Inverno"],
+        "Ocasiao": ["Trabalho / Escritório", "Eventos", "Assinatura"],
+        "Perfil": "Cítrico esfumado, Couro, Abacaxi",
+    },
+    {
+        "Nome": "Asad",
+        "Marca": "Lattafa",
+        "Periodo": ["Noite"],
+        "Clima": ["Frio", "Ameno"],
+        "Estacao": ["Outono", "Inverno"],
+        "Ocasiao": [
+            "Encontros",
+            "Balada / Festas",
+            "Eventos Formais / Elegante",
+        ],
+        "Perfil": "Especiado quente, Baunilha, Tabaco",
+    },
+    {
+        "Nome": "Asad Bourbon",
+        "Marca": "Lattafa",
+        "Periodo": ["Noite"],
+        "Clima": ["Frio"],
+        "Estacao": ["Outono", "Inverno"],
+        "Ocasiao": ["Encontros", "Jantares"],
+        "Perfil": "Gourmand, Baunilha, Licoroso",
+    },
+    {
+        "Nome": "Fakhar Gold Extrait",
+        "Marca": "Lattafa",
+        "Periodo": ["Tarde", "Noite"],
+        "Clima": ["Ameno", "Frio"],
+        "Estacao": ["Outono", "Primavera"],
+        "Ocasiao": ["Balada / Festas", "Casual / Lazer"],
+        "Perfil": "Doce, Floral ambarado, Solar",
+    },
+    {
+        "Nome": "Fakhar Platin",
+        "Marca": "Lattafa",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Calor", "Ameno"],
+        "Estacao": ["Primavera", "Verão"],
+        "Ocasiao": [
+            "Academia / Esporte",
+            "Casual / Lazer",
+            "Trabalho / Escritório",
+        ],
+        "Perfil": "Fresco, Aromático, Aquático metálico",
+    },
+    {
+        "Nome": "Supremacy Collector's Edition",
+        "Marca": "Afnan",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Ameno", "Frio"],
+        "Estacao": ["Todas", "Primavera", "Verão", "Outono", "Inverno"],
+        "Ocasiao": [
+            "Eventos Formais / Elegante",
+            "Trabalho / Escritório",
+            "Reuniões",
+        ],
+        "Perfil": "Frutado amadeirado, Musgo, Esfumado",
+    },
+    {
+        "Nome": "Boss Bottled Absolu",
+        "Marca": "Hugo Boss",
+        "Periodo": ["Noite"],
+        "Clima": ["Frio", "Frio Extremo"],
+        "Estacao": ["Inverno"],
+        "Ocasiao": ["Eventos Formais / Elegante", "Jantares"],
+        "Perfil": "Couro, Incenso, Mirra, Amadeirado denso",
+    },
+    {
+        "Nome": "9am Dive",
+        "Marca": "Afnan",
+        "Periodo": ["Dia"],
+        "Clima": ["Calor", "Calor Extremo"],
+        "Estacao": ["Primavera", "Verão"],
+        "Ocasiao": ["Dia a dia", "Academia / Esporte", "Casual / Lazer"],
+        "Perfil": "Frutado fresco, Menta, Aquático",
+    },
+    {
+        "Nome": "9 PM Rebel",
+        "Marca": "Afnan",
+        "Periodo": ["Tarde", "Noite"],
+        "Clima": ["Ameno", "Frio"],
+        "Estacao": ["Todas", "Primavera", "Outono", "Inverno"],
+        "Ocasiao": ["Balada / Festas", "Encontros", "Casual / Lazer"],
+        "Perfil": "Frutado doce, Abacaxi, Baunilha",
+    },
+    {
+        "Nome": "Supremacy Not Only Intense",
+        "Marca": "Afnan",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Ameno", "Frio"],
+        "Estacao": ["Todas", "Primavera", "Verão", "Outono", "Inverno"],
+        "Ocasiao": [
+            "Trabalho / Escritório",
+            "Eventos Formais / Elegante",
+            "Assinatura",
+        ],
+        "Perfil": "Frutado denso, Musgo de carvalho, Potente",
+    },
+    {
+        "Nome": "Invictus",
+        "Marca": "Paco Rabanne",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Calor", "Ameno"],
+        "Estacao": ["Primavera", "Verão"],
+        "Ocasiao": ["Casual / Lazer", "Praia / Calor extremo", "Balada / Festas"],
+        "Perfil": "Aquático doce, Cítrico marinho",
+    },
+    {
+        "Nome": "Heaven",
+        "Marca": "Maison Viegas",
+        "Periodo": ["Noite"],
+        "Clima": ["Frio"],
+        "Estacao": ["Outono", "Inverno"],
+        "Ocasiao": ["Encontros", "Balada / Festas"],
+        "Perfil": "Conhaque, Canela, Baunilha",
+    },
+    {
+        "Nome": "Jocker",
+        "Marca": "Nuancielo",
+        "Periodo": ["Noite"],
+        "Clima": ["Frio", "Ameno"],
+        "Estacao": ["Outono", "Inverno"],
+        "Ocasiao": ["Balada / Festas", "Encontros"],
+        "Perfil": "Doce, Pera, Canela, Baunilha",
+    },
+    {
+        "Nome": "New Aventhis",
+        "Marca": "In The Box",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Ameno", "Calor"],
+        "Estacao": ["Todas", "Primavera", "Verão", "Outono", "Inverno"],
+        "Ocasiao": ["Trabalho / Escritório", "Reuniões", "Dia a dia"],
+        "Perfil": "Frutado, Cítrico, Levemente esfumado",
+    },
+    {
+        "Nome": "Mead",
+        "Marca": "Nuancielo",
+        "Periodo": ["Noite"],
+        "Clima": ["Frio", "Frio Extremo"],
+        "Estacao": ["Inverno"],
+        "Ocasiao": ["Eventos Formais / Elegante", "Encontros"],
+        "Perfil": "Mel, Oud, Especiarias, Resinoso",
+    },
+    {
+        "Nome": "Mystic Newlands",
+        "Marca": "In The Box",
+        "Periodo": ["Tarde", "Noite"],
+        "Clima": ["Ameno", "Frio"],
+        "Estacao": ["Outono", "Inverno", "Primavera"],
+        "Ocasiao": ["Jantares", "Eventos Formais / Elegante", "Encontros"],
+        "Perfil": "Mel, Tabaco, Lavanda, Cítrico",
+    },
+    {
+        "Nome": "Tersus",
+        "Marca": "In The Box",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Calor", "Ameno"],
+        "Estacao": ["Todas", "Primavera", "Verão", "Outono", "Inverno"],
+        "Ocasiao": [
+            "Trabalho / Escritório",
+            "Academia / Esporte",
+            "Casual / Lazer",
+        ],
+        "Perfil": "Fava tonka fresca, Mandarina, Menta",
+    },
+    {
+        "Nome": "Real King",
+        "Marca": "Nuancielo",
+        "Periodo": ["Dia", "Noite"],
+        "Clima": ["Calor", "Ameno"],
+        "Estacao": ["Primavera", "Outono"],
+        "Ocasiao": ["Trabalho / Escritório", "Casual / Lazer"],
+        "Perfil": "Cítrico amadeirado, Pimenta, Cedro",
+    },
+    {
+        "Nome": "Supremo Absolu",
+        "Marca": "In The Box",
+        "Periodo": ["Noite"],
+        "Clima": ["Frio", "Ameno"],
+        "Estacao": ["Outono", "Inverno"],
+        "Ocasiao": ["Balada / Festas", "Eventos Formais / Elegante"],
+        "Perfil": "Especiado quente, Noz-moscada, Canela",
+    },
+    {
+        "Nome": "Amber Absolu",
+        "Marca": "Maison Viegas",
+        "Periodo": ["Noite"],
+        "Clima": ["Frio"],
+        "Estacao": ["Outono", "Inverno"],
+        "Ocasiao": ["Jantares", "Eventos Formais / Elegante"],
+        "Perfil": "Âmbar resinoso, Baunilha densa",
+    },
+]
+
+
+# Função para determinar a estação atual no Brasil
+def obter_estacao_brasil():
+    mes = datetime.now().month
+    if mes in [12, 1, 2]:
+        return "Verão"
+    elif mes in [3, 4, 5]:
+        return "Outono"
+    elif mes in [6, 7, 8]:
+        return "Inverno"
+    else:
+        return "Primavera"
+
+
+estacao_atual = obter_estacao_brasil()
+
+# --- BARRA LATERAL (FILTROS) ---
+st.sidebar.header("🎯 Defina o Cenário")
+
+estacoes_opcoes = ["Verão", "Outono", "Inverno", "Primavera", "Qualquer"]
+indice_padrao_estacao = estacoes_opcoes.index(estacao_atual)
+estacao_selecionada = st.sidebar.selectbox(
+    "Estação do Ano",
+    estacoes_opcoes,
+    index=indice_padrao_estacao,
+    help=f"Baseado no mês atual no Brasil ({estacao_atual}).",
+)
+
+clima_selecionado = st.sidebar.selectbox(
+    "Clima / Temperatura",
+    ["Qualquer", "Calor Extremo", "Calor", "Ameno", "Frio", "Frio Extremo"],
+)
+
+periodo_selecionado = st.sidebar.selectbox(
+    "Período do Dia", ["Qualquer", "Dia", "Tarde", "Noite"]
+)
+
+ocasiao_selecionada = st.sidebar.selectbox(
+    "Ocasião",
+    [
+        "Qualquer",
+        "Trabalho / Escritório",
+        "Casual / Lazer",
+        "Encontros",
+        "Balada / Festas",
+        "Eventos Formais / Elegante",
+        "Academia / Esporte",
+        "Jantares",
+    ],
+)
+
+# --- CABEÇALHO ---
+st.title("🧴 Fragrance Advisor")
+st.caption(
+    "Encontre o perfume perfeito da sua coleção para o momento ideal."
+)
+
+# --- LÓGICA DE FILTRAGEM ---
+perfumes_filtrados = []
+
+for p in dados_perfumes:
+    # Filtro Estação
+    valido_estacao = (
+        (estacao_selecionada == "Qualquer")
+        or ("Todas" in p["Estacao"])
+        or (estacao_selecionada in p["Estacao"])
+    )
+
+    # Filtro Clima
+    valido_clima = (clima_selecionado == "Qualquer") or (
+        clima_selecionado in p["Clima"]
+    )
+
+    # Filtro Período
+    valido_periodo = (periodo_selecionado == "Qualquer") or (
+        periodo_selecionado in p["Periodo"]
+    )
+
+    # Filtro Ocasião
+    valido_ocasiao = (
+        (ocasiao_selecionada == "Qualquer")
+        or (ocasiao_selecionada in p["Ocasiao"])
+        or ("Coringa" in p["Ocasiao"])
+    )
+
+    if valido_estacao and valido_clima and valido_periodo and valido_ocasiao:
+        perfumes_filtrados.append(p)
+
+# --- EXIBIÇÃO DOS RESULTADOS ---
+st.subheader(f"✨ Perfumes Recomendados ({len(perfumes_filtrados)})")
+
+if not perfumes_filtrados:
+    st.warning(
+        "Nenhum perfume encontrado com essa combinação exata. Tente deixar algum filtro em 'Qualquer'."
+    )
+else:
+    # Exibe em colunas estilizadas
+    cols = st.columns(3)
+    for i, p in enumerate(perfumes_filtrados):
+        col = cols[i % 3]
+        with col:
+            with st.container(border=True):
+                st.markdown(f"### {p['Nome']}")
+                st.markdown(f"**Marca:** `{p['Marca']}`")
+                st.markdown(f"🌿 **Notas:** {p['Perfil']}")
+                st.markdown(f"🕒 **Período:** {', '.join(p['Periodo'])}")
+                st.markdown(f"☀️ **Clima:** {', '.join(p['Clima'])}")
+                st.markdown(f"👔 **Ocasiões:** {', '.join(p['Ocasiao'])}")
